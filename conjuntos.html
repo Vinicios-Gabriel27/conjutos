@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jogo dos Conjuntos 🎯</title>
+  <script src="https://cdn.jsdelivr.net/npm/p5@1.9.0/lib/p5.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="header">
+    <h1>🎯 Jogo dos Conjuntos</h1>
+    <div class="stats">
+      <div class="stat">Nível: <span id="nivel">1</span></div>
+      <div class="stat">Pontos: <span id="pontos">0</span></div>
+      <div class="stat">Tempo: <span id="tempo">60</span>s</div>
+    </div>
+  </header>
+  
+  <div class="controles">
+    <button id="novaRodada" onclick="novaRodada()">🎲 Nova Rodada</button>
+    <button id="verificar" onclick="verificarResposta()">✓ Verificar</button>
+    <button id="dica" onclick="mostrarDica()">💡 Dica</button>
+    <button id="som" onclick="toggleSom()">🔊 Som</button>
+    <button id="ajuda" onclick="abrirTutorial()">❓ Tutorial</button>
+    <button id="ranking" onclick="abrirRanking()">🏆 Ranking</button>
+    <button id="perfil" onclick="abrirPerfil()">👤 Perfil</button>
+  </div>
+
+  <div class="operacao-atual">
+    <h2 id="operacaoAtual">Operação: União (∪)</h2>
+  </div>
+
+  <div class="input-resposta" id="inputResposta">
+    <h3>Digite sua resposta:</h3>
+    <input type="text" id="respostaInput" placeholder="Ex: 1,2,3" maxlength="50">
+    <div class="input-buttons">
+      <button onclick="confirmarResposta()">✓ Confirmar</button>
+      <button onclick="cancelarResposta()">✗ Cancelar</button>
+    </div>
+  </div>
+
+  <div class="tutorial" id="tutorial">
+    <div class="tutorial-content">
+      <div class="tutorial-step" id="step1">
+        <h3>🎉 Bem-vindo ao Jogo dos Conjuntos!</h3>
+        <p>Aprenda teoria dos conjuntos de forma divertida!</p>
+        <div class="tutorial-image">📚</div>
+        <div class="tutorial-buttons-inicial">
+          <button onclick="proximoStep(2)">Começar Tutorial</button>
+          <button onclick="pularTutorial()" class="btn-skip">Pular Tutorial</button>
+        </div>
+      </div>
+      
+      <div class="tutorial-step hidden" id="step2">
+        <h3>🔄 Passo 1: Arrastar Números</h3>
+        <p>Arraste os números amarelos da parte inferior para os círculos A e B</p>
+        <div class="tutorial-example">
+          <div class="mini-conjunto">A</div>
+          <span>←</span>
+          <div class="mini-numero">5</div>
+          <span>→</span>
+          <div class="mini-conjunto">B</div>
+        </div>
+        <p><strong>Dica:</strong> Clique e arraste com o mouse!</p>
+        <p><strong>⚠️ Lembre-se:</strong> Ambos os conjuntos A e B devem ter números!</p>
+        <button onclick="proximoStep(3)">Próximo</button>
+      </div>
+      
+      <div class="tutorial-step hidden" id="step3">
+        <h3>⚙️ Passo 2: Operação Aleatória</h3>
+        <p>A cada rodada, uma operação é escolhida automaticamente:</p>
+        <div class="operacoes-tutorial">
+          <div class="op-exemplo">
+            <strong>∪ União:</strong> Todos os elementos de A OU B (sem repetir)<br>
+            <small>A = {1,2,2} B = {2,3} → A∪B = {1,2,3}</small>
+          </div>
+          <div class="op-exemplo">
+            <strong>∩ Interseção:</strong> Elementos que aparecem em A E B<br>
+            <small>A = {1,2,2} B = {2,3} → A∩B = {2}</small>
+          </div>
+          <div class="op-exemplo">
+            <strong>- Diferença:</strong> Elementos de A que NÃO estão em B<br>
+            <small>A = {1,2,2} B = {2,3} → A-B = {1}</small>
+          </div>
+        </div>
+        <button onclick="proximoStep(4)">Próximo</button>
+      </div>
+      
+      <div class="tutorial-step hidden" id="step4">
+        <h3>✓ Passo 3: Verificar Resposta</h3>
+        <p>Use TODOS os números em AMBOS os conjuntos, depois clique em "Verificar":</p>
+        <div class="tutorial-input-example">
+          <div class="exemplo-input">1,2,3</div>
+          <p>Separe os números com vírgulas</p>
+          <p><strong>⚠️ Regras:</strong></p>
+          <ul>
+            <li>Use todos os números disponíveis</li>
+            <li>Ambos os conjuntos A e B devem ter pelo menos um número</li>
+          </ul>
+        </div>
+        <p><strong>Atalhos úteis:</strong></p>
+        <ul>
+          <li><kbd>Enter</kbd> - Confirmar resposta</li>
+          <li><kbd>Esc</kbd> - Cancelar</li>
+          <li><kbd>Espaço</kbd> - Verificar</li>
+          <li><kbd>Nova Rodada</kbd> - Muda operação automaticamente</li>
+        </ul>
+        <button onclick="proximoStep(5)">Próximo</button>
+      </div>
+      
+      <div class="tutorial-step hidden" id="step5">
+        <h3>🏆 Sistema de Pontuação</h3>
+        <div class="pontuacao-info">
+          <div class="ponto-item">
+            <span class="ponto-icon">🎯</span>
+            <div>
+              <strong>Pontos Básicos:</strong><br>
+              Nível × 10 pontos por acerto
+            </div>
+          </div>
+          <div class="ponto-item">
+            <span class="ponto-icon">🔥</span>
+            <div>
+              <strong>Streak Bonus:</strong><br>
+              +5 pontos por acerto após 3 seguidos
+            </div>
+          </div>
+          <div class="ponto-item">
+            <span class="ponto-icon">🆙</span>
+            <div>
+              <strong>Nível Up:</strong><br>
+              A cada 3 acertos, dificuldade aumenta
+            </div>
+          </div>
+          <div class="ponto-item">
+            <span class="ponto-icon">⏱️</span>
+            <div>
+              <strong>Tempo Extra:</strong><br>
+              +15s por acerto (diminui com o nível)
+            </div>
+          </div>
+        </div>
+        <button onclick="proximoStep(6)">Próximo</button>
+      </div>
+      
+      <div class="tutorial-step hidden" id="step6">
+        <h3>💡 Recursos Extras</h3>
+        <div class="recursos-tutorial">
+          <div class="recurso">
+            <span>💡</span>
+            <div>
+              <strong>Dicas:</strong> 3 dicas por jogo com explicações
+            </div>
+          </div>
+          <div class="recurso">
+            <span>🔊</span>
+            <div>
+              <strong>Som:</strong> Ative/desative efeitos sonoros
+            </div>
+          </div>
+          <div class="recurso">
+            <span>🏆</span>
+            <div>
+              <strong>Recorde:</strong> Sua melhor pontuação é salva
+            </div>
+          </div>
+          <div class="recurso">
+            <span>⏱️</span>
+            <div>
+              <strong>Tempo:</strong> 60 segundos iniciais + bônus por acerto
+            </div>
+          </div>
+        </div>
+        <button onclick="proximoStep(7)">Finalizar</button>
+      </div>
+      
+      <div class="tutorial-step hidden" id="step7">
+        <h3>🎆 Pronto para Jogar!</h3>
+        <p>Agora você sabe tudo sobre o jogo!</p>
+        <div class="tutorial-final">
+          <div class="dica-final">
+            <strong>🎯 Dica Final:</strong><br>
+            Comece com operações simples e vá aumentando a dificuldade!
+          </div>
+        </div>
+        <div class="tutorial-buttons-final">
+          <button onclick="reiniciarTutorial()">Ver Novamente</button>
+          <button onclick="fecharTutorial()" class="btn-primary">Começar a Jogar!</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="feedback" id="feedback"></div>
+
+  <div class="login-modal" id="loginModal">
+    <div class="modal-content">
+      <h3>👤 Criar Perfil</h3>
+      <input type="text" id="nomeUsuario" placeholder="Digite seu nome" maxlength="20">
+      <div class="avatar-selection">
+        <p>Escolha seu avatar:</p>
+        <div class="avatars">
+          <span class="avatar" onclick="selecionarAvatar('🚀')">🚀</span>
+          <span class="avatar" onclick="selecionarAvatar('🎆')">🎆</span>
+          <span class="avatar" onclick="selecionarAvatar('🌈')">🌈</span>
+          <span class="avatar" onclick="selecionarAvatar('⭐')">⭐</span>
+          <span class="avatar" onclick="selecionarAvatar('🎁')">🎁</span>
+          <span class="avatar" onclick="selecionarAvatar('🏆')">🏆</span>
+        </div>
+      </div>
+      <button onclick="criarPerfil()" id="btnCriarPerfil">Criar Perfil</button>
+    </div>
+  </div>
+
+  <div class="ranking-modal" id="rankingModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>🏆 Ranking Global</h3>
+        <button onclick="fecharRanking()" class="btn-close">×</button>
+      </div>
+      <div class="ranking-list" id="rankingList"></div>
+    </div>
+  </div>
+
+  <div class="perfil-modal" id="perfilModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>👤 Meu Perfil</h3>
+        <button onclick="fecharPerfil()" class="btn-close">×</button>
+      </div>
+      <div class="perfil-info" id="perfilInfo"></div>
+      <button onclick="resetarPerfil()" class="btn-reset">Resetar Perfil</button>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
